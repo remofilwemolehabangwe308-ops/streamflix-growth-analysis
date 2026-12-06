@@ -104,3 +104,100 @@ from user_watch_time)
 select *
 from ranked_users 
 where user_rank = 1; 
+
+
+-- SECTION C: Window Function(Ranking)
+
+-- Q9: Rank all shows by number of plays using RANK(), most-played first.
+
+with show_popularity as(
+select s.show_id, s.title,
+count(v.show_id) as number_of_plays
+from views as v
+	join shows as s
+		on v.show_id = s.show_id
+group by v.show_id, s.title)
+        
+select * ,
+rank() 
+over(order by number_of_plays desc)
+as plays_rank
+from show_popularity;
+
+-- Q10:  Using ROW_NUMBER() and PARTITION BY, find the most-watched show in each genre.
+
+with show_watch_total as(
+select s.show_id, s.title, s.genre,
+sum(v.minutes_watched) as total_minutes_watched
+from views as v
+	join shows as s
+		on v.show_id = s.show_id
+group by v.show_id, s.title, s.genre),
+
+ranked_show as(
+select *,
+row_number() over(
+partition by genre
+order by total_minutes_watched desc)
+as show_rank
+from show_watch_total)
+
+select * 
+from ranked_show
+where show_rank = 1;
+
+-- 	Q11:  Rank users WITHIN their plan by total watch time, highest first. Show plan, name, total,
+and the rank.
+
+with user_watch_totals as(
+select u.user_id, u.full_name, u.plan,
+sum(minutes_watched) as total_watch_time
+from views as v
+	join users as u
+		on v.user_id = u.user_id
+group by v.user_id, u.full_name, u.plan),
+
+ranked_users as(
+select *,
+rank() over(
+partition by plan 
+order by total_watch_time desc)
+as plan_rank
+from user_watch_totals)
+
+select * from ranked_users;
+
+-- Q12: Show each show's plays as a percentage of ALL plays, using SUM(...) OVER () as the
+denominator. Most-played first.
+
+with counts_of_shows as(
+select s.show_id, s.title, 
+count(v.show_id) as number_of_plays
+from views as v
+	join shows as s
+		on v.show_id = s.show_id
+group by v.show_id, s.title
+order by number_of_plays desc)
+
+select *, 
+round(100.0 * number_of_plays / sum(number_of_plays) over(), 2)
+as show_plays_percentage
+from counts_of_shows;
+
+-- Q13: Use NTILE(4) to split users into four engagement quartiles by total watch time. Show
+name, total, and quartile.
+
+with user_watch_totals as(
+select u.user_id, u.full_name, 
+sum(v.minutes_watched) as total_minutes_watched
+from views as v
+	join users as u
+		on u.user_id = v.user_id
+group by v.user_id, u.full_name)
+
+select *,
+ntile(4) over(
+order by total_minutes_watched desc)
+as user_engagement_quartile
+from user_watch_totals;
+
