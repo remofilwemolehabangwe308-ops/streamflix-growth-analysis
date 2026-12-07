@@ -280,3 +280,105 @@ select *,
 julianday(current_watch_date) - julianday(previous_watch_date)
 as number_of_days_sice_previous_view
 from views_with_previous_date;
+
+-- SECTION E: Cohort and Retention
+
+--Q18:  Group users by their signup month (their 'cohort'). For each cohort show: total users,
+how many are still active, and the retention percentage. 
+
+with cohort_metrics as(
+select 
+strftime('%Y-%m', signup_date) as cohort,
+count(user_id) as total_users,
+sum(
+	case
+		when cancel_date is null then 1
+        else 0
+	end) as number_of_active_users
+from users
+group by cohort)
+
+select * ,
+round(100.0 * number_of_active_users / total_users, 2)
+as retention_percentage
+from cohort_metrics;
+
+-- Q19:  Which signup-month cohort has the best retention percentage? Which has the worst?
+Return them ordered by retention.
+
+**Best retention percentage**
+with cohort_metrics as(
+select 
+strftime('%Y-%m', signup_date) as cohort,
+count(user_id) as total_users,
+sum(
+	case
+		when cancel_date is null then 1
+        else 0
+	end) as number_of_active_users
+from users
+group by cohort)
+
+select * ,
+round(100.0 * number_of_active_users / total_users, 2)
+as retention_percentage
+from cohort_metrics
+order by retention_percentage desc limit 1;
+
+** Worst retention percentage**
+with cohort_metrics as(
+select 
+strftime('%Y-%m', signup_date) as cohort,
+count(user_id) as total_users,
+sum(
+	case
+		when cancel_date is null then 1
+        else 0
+	end) as number_of_active_users
+from users
+group by cohort)
+
+select * ,
+round(100.0 * number_of_active_users / total_users, 2)
+as retention_percentage
+from cohort_metrics
+order by retention_percentage asc limit 1;
+
+-- Business Question: Which subscribers cancelled their subscription 
+-- without ever watching any content on StreamFlix
+-- This analysis helps StreamFlix identify subscribers who cancelled 
+-- before enganging with any content on the platform. Management can use this
+-- information to investigate possible onboarding issues, improve the new-user
+-- experience and introduce targeted engagement strategies to encourage
+-- subscribers to explore available content. This could help reduce early
+-- cancellation and improve customer retention
+
+select u.user_id, u.full_name, u.plan
+from users as u
+	left join views as v
+    on v.user_id = u.user_id
+where cancel_date is not null and v.user_id is null;
+
+### Additional Analysis: Subscribers Who Cancelled Without Watching
+
+**Finding:**
+
+-- The analysis identified six subscribers who cancelled their subscriptions without 
+-- watching any content on StreamFlix. All six subscribers were on the Basic plan.
+
+**Business Recommendation:**
+
+-- StreamFlix management should investigate why these subscribers cancelled without engaging with the platform.
+-- Customer surveys could help identify whether the cancellations were related to content preferences, 
+-- difficulties navigating the platform, technical issues or other factors.
+
+-- Management should also review the Basic plan's content offering and onboarding experience 
+-- to determine whether new subscribers are finding value in the service.
+
+**Business Impact:**
+
+-- Understanding why subscribers leave without using the platform could help StreamFlix improve customer onboarding, 
+-- increase content engagement and reduce early subscription cancellations.
+
+
+
