@@ -201,3 +201,82 @@ order by total_minutes_watched desc)
 as user_engagement_quartile
 from user_watch_totals;
 
+
+-- SECTION C: Window Function (trends over time)
+
+--Q14:  Show monthly revenue AND a running (cumulative) total of revenue, earliest month
+first.
+
+with total_monthly_revenue as(
+select strftime('%Y-%m', pay_date) as months,
+sum(amount) as monthly_revenue
+from payments 
+group by months)
+
+select *,
+sum(monthly_revenue) over(
+order by months asc)
+as revenue_running_total
+from total_monthly_revenue;
+
+--Q15:  Show the number of signups per month and the month-over-month change using
+LAG().
+
+with monthly_signups as(
+select strftime('%Y-%m', signup_date) as months,
+count(signup_date) as number_of_signups
+from users
+group by months),
+  
+previous_signups as(
+select *,
+lag(number_of_signups) over(
+order by months asc) as previous_months
+from monthly_signups)
+   
+select *,
+number_of_signups - previous_months
+as change
+from previous_signups;
+
+-- Q16:  Show monthly revenue and the percentage change from the previous month using
+LAG().
+
+ 
+with monthly_revenue as(
+select strftime('%Y-%m', pay_date) as months,
+sum(amount) as total_amount
+from payments
+group by months),
+
+previous_monthly_revenue as(
+select *,
+lag(total_amount) over(
+order by months asc) as previous_total_amount
+from monthly_revenue)
+
+select *,
+round(100.0 * (total_amount - previous_total_amount) / previous_total_amount,2)
+as monthly_revenue_change_percentage
+from previous_monthly_revenue;
+
+--Q17:  For user_id 1, list their views in date order and the number of days since their previous
+view, using LAG() on watch_date.
+
+with user_views as(
+select user_id, show_id, 
+watch_date as current_watch_date
+from views
+where user_id = 1),
+
+views_with_previous_date as(
+select *,
+lag(current_watch_date) over(
+order by current_watch_date asc)
+as previous_watch_date
+from user_views)
+
+select *,
+julianday(current_watch_date) - julianday(previous_watch_date)
+as number_of_days_sice_previous_view
+from views_with_previous_date;
