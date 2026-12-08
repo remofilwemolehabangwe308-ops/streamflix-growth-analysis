@@ -55,8 +55,8 @@ plans share as a percentage of all revenue.
 with revenue_by_plan as(
   select u.plan,
   sum(p.amount) as total_revenue
-  from payments as p
-  	join users as users		
+  from users as u
+  	join payments as p		
   		on p.user_id = u.user_id
   group by plan)
   
@@ -70,23 +70,23 @@ from revenue_by_plan;
 average number of plays.
 
 with plays_per_show as(
-select s.show_id, s.title, 
+select s.show_id, s.title, s.genre,
 count(v.show_id) as number_of_plays
 from views as v
 	join shows as s 
 		on s.show_id = v.show_id
-group by v.show_id, s.title
-order by s.show_id asc)
+group by v.show_id, s.title)
 
 select *
 from plays_per_show
-where number_of_plays > (select avg(number_of_plays) from plays_per_show);
+where number_of_plays > (select avg(number_of_plays) from plays_per_show)
+order by number_of_plays desc;
 
 -- Q8:  Build a CTE that gives each user's total watch time, then return the single most engaged
 user in each country.
 
 with user_watch_time as(
-select u.user_id, u.full_name, u.country,
+select u.user_id, u.full_name, u.country, u.plan,
 sum(v.minutes_watched) as total_watch_time
 from views as v
 	join users as u
@@ -111,7 +111,7 @@ where user_rank = 1;
 -- Q9: Rank all shows by number of plays using RANK(), most-played first.
 
 with show_popularity as(
-select s.show_id, s.title,
+select s.show_id, s.title, s.genre,
 count(v.show_id) as number_of_plays
 from views as v
 	join shows as s
@@ -344,6 +344,7 @@ as retention_percentage
 from cohort_metrics
 order by retention_percentage asc limit 1;
 
+-- Q20
 -- Business Question: Which subscribers cancelled their subscription 
 -- without ever watching any content on StreamFlix
 -- This analysis helps StreamFlix identify subscribers who cancelled 
